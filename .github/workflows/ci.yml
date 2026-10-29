@@ -1,0 +1,44 @@
+
+name: SportShop CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get project
+        uses: actions/checkout@v4
+
+      - name: Check Docker Compose
+        run: docker compose config -q
+
+      - name: Build frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+
+      - name: Build backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+
+      - name: Build database
+        uses: docker/build-push-action@v6
+        with:
+          context: ./database
+
+      - name: Build proxy
+        uses: docker/build-push-action@v6
+        with:
+          context: ./proxy
+
+      - name: Build monitor
+        uses: docker/build-push-action@v6
+        with:
+          context: ./monitor
