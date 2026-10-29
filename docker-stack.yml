@@ -1,0 +1,49 @@
+
+version: "3.8"
+
+services:
+  database:
+    image: sport-shop-database:1.0
+    volumes:
+      - sport-shop-data:/data
+    networks:
+      - sport-shop-network
+    deploy:
+      replicas: 1
+
+  backend:
+    image: sport-shop-backend:1.0
+    networks:
+      - sport-shop-network
+    deploy:
+      replicas: 1
+
+  frontend:
+    image: sport-shop-frontend:1.0
+    networks:
+      - sport-shop-network
+    deploy:
+      replicas: 1
+
+  proxy:
+    image: sport-shop-proxy:1.0
+    ports:
+      - "8082:80"
+    networks:
+      - sport-shop-network
+    deploy:
+      replicas: 1
+
+  monitor:
+    image: sport-shop-monitor:1.0
+    networks:
+      - sport-shop-network
+    deploy:
+      replicas: 1
+
+volumes:
+  sport-shop-data:
+
+networks:
+  sport-shop-network:
+    driver: overlay

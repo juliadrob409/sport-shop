@@ -1,0 +1,50 @@
+
+
+services:
+  database:
+    build: ./database
+    image: sport-shop-database:1.0
+    volumes:
+      - sport-shop-data:/data
+    networks:
+      - sport-shop-network
+
+  backend:
+    build: ./backend
+    image: sport-shop-backend:1.0
+    depends_on:
+      - database
+    networks:
+      - sport-shop-network
+
+  frontend:
+    build: ./frontend
+    image: sport-shop-frontend:1.0
+    networks:
+      - sport-shop-network
+
+  proxy:
+    build: ./proxy
+    image: sport-shop-proxy:1.0
+    ports:
+      - "8080:80"
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - sport-shop-network
+
+  monitor:
+    build: ./monitor
+    image: sport-shop-monitor:1.0
+    depends_on:
+      - backend
+    networks:
+      - sport-shop-network
+
+volumes:
+  sport-shop-data:
+
+networks:
+  sport-shop-network:
+    driver: bridge

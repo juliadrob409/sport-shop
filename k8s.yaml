@@ -1,0 +1,207 @@
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sport-shop
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: database-init
+  namespace: sport-shop
+data:
+  init.sql: |
+    CREATE TABLE IF NOT EXISTS products (
+        id INTEGER PRIMARY KEY,
+        name TEXT NOT NULL,
+        price REAL NOT NULL,
+        description TEXT
+    );
+    INSERT OR IGNORE INTO products (id, name, price, description) VALUES
+    (1, 'Баскетбольный мяч', 2500, 'Мяч для тренировок и игр'),
+    (2, 'Гантели', 3200, 'Набор для домашних тренировок'),
+    (3, 'Кроссовки', 5900, 'Обувь для бега'),
+    (4, 'Коврик для фитнеса', 1400, 'Для йоги и занятий дома');
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sport-shop-data
+  namespace: sport-shop
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: database
+  namespace: sport-shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: database
+  template:
+    metadata:
+      labels:
+        app: database
+    spec:
+      containers:
+        - name: database
+          image: localhost:5000/sport-shop-database:1.0
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 5001
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: init-sql
+              mountPath: /app/init.sql
+              subPath: init.sql
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: sport-shop-data
+        - name: init-sql
+          configMap:
+            name: database-init
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: database
+  namespace: sport-shop
+spec:
+  selector:
+    app: database
+  ports:
+    - port: 5001
+      targetPort: 5001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: sport-shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: localhost:5000/sport-shop-backend:1.0
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 5000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: sport-shop
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 5000
+      targetPort: 5000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: sport-shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: localhost:5000/sport-shop-frontend:1.0
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: sport-shop
+spec:
+  selector:
+    app: frontend
+  ports:
+    - port: 80
+      targetPort: 80
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: proxy
+  namespace: sport-shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: proxy
+  template:
+    metadata:
+      labels:
+        app: proxy
+    spec:
+      containers:
+        - name: proxy
+          image: localhost:5000/sport-shop-proxy:1.0
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: proxy
+  namespace: sport-shop
+spec:
+  type: NodePort
+  selector:
+    app: proxy
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: monitor
+  namespace: sport-shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: monitor
+  template:
+    metadata:
+      labels:
+        app: monitor
+    spec:
+      containers:
+        - name: monitor
+          image: localhost:5000/sport-shop-monitor:1.0
+          imagePullPolicy: Always
