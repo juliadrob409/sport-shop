@@ -58,7 +58,7 @@ jobs:
         run: docker stack deploy --resolve-image never -c docker-stack.yml sportshop
 
       - name: Check deployment
-        shell: pwsh
+        shell: powershell
         run: |
           $deadline = (Get-Date).AddMinutes(3)
           $ready = $false
