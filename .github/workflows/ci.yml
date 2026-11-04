@@ -1,5 +1,4 @@
-
-name: SportShop CI
+name: SportShop CI/CD
 
 on:
   push:
@@ -42,3 +41,39 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./monitor
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: self-hosted
+
+    steps:
+      - name: Get project
+        uses: actions/checkout@v4
+
+      - name: Build Docker images
+        run: docker compose build
+
+      - name: Deploy to Docker Swarm
+        run: docker stack deploy --resolve-image never -c docker-stack.yml sportshop
+
+      - name: Check deployment
+        shell: pwsh
+        run: |
+          $deadline = (Get-Date).AddMinutes(3)
+          $ready = $false
+
+          do {
+            $replicas = @(docker stack services sportshop --format "{{.Replicas}}")
+            $ready = ($replicas.Count -eq 5) -and (@($replicas | Where-Object { $_ -ne "1/1" }).Count -eq 0)
+
+            if (-not $ready) {
+              Start-Sleep -Seconds 5
+            }
+          } while (-not $ready -and (Get-Date) -lt $deadline)
+
+          docker service ls
+
+          if (-not $ready) {
+            throw "Deployment failed: not all services are ready"
+          }
