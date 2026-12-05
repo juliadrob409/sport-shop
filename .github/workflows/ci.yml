@@ -1,3 +1,4 @@
+
 name: SportShop CI/CD
 
 on:
@@ -7,7 +8,7 @@ on:
     branches: [main]
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
 
     steps:
@@ -17,7 +18,15 @@ jobs:
       - name: Run backend tests
         run: python -m unittest discover -s tests -v
         working-directory: ./backend
-        
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get project
+        uses: actions/checkout@v4
+
       - name: Check Docker Compose
         run: docker compose config -q
 
