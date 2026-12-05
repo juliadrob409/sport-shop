@@ -3,6 +3,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.request import urlopen
 from urllib.error import URLError
 
+
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/products":
@@ -15,10 +16,13 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
+
             except URLError:
                 self.send_error(502, "Database unavailable")
         else:
             self.send_response(404)
             self.end_headers()
 
-HTTPServer(("0.0.0.0", 5000), Handler).serve_forever()
+
+if __name__ == "__main__":
+    HTTPServer(("0.0.0.0", 5000), Handler).serve_forever()
